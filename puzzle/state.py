@@ -11,6 +11,7 @@ class State:
     def __init__(self, tiles: Tuple[int, ...], parent: Optional["State"] = None, action: Optional[str] = None, cost: int = 0):
         if len(tiles) != 9 or set(tiles) != set(range(9)):
             raise ValueError("Estado inválido: deve conter exatamente os valores 0-8.")
+        
         self.tiles = tiles
         self.parent = parent
         self.action = action
@@ -23,21 +24,54 @@ class State:
     @property
     def blank_index(self) -> int:
         return self.tiles.index(0)
-
+    
     def neighbors(self) -> List["State"]:
         """Retorna os estados filhos válidos a partir deste estado."""
-        # TODO: implemente a geração de estados filhos
-        raise NotImplementedError
+
+        neighbors = []
+        moves = []
+
+        blank = self.blank_index
+        row, col = divmod(blank, 3)
+
+        if row > 0:
+            moves.append(("UP", blank - 3))
+
+        if row < 2:
+            moves.append(("DOWN", blank + 3))
+
+        if col > 0:
+            moves.append(("LEFT", blank - 1))
+
+        if col < 2:
+            moves.append(("RIGHT", blank + 1))
+
+        for action, new_pos in moves:
+            tiles = list(self.tiles)
+            tiles[blank], tiles[new_pos] = tiles[new_pos], tiles[blank]
+
+            neighbors.append(State(tuple(tiles), parent=self, action=action, cost=self.cost + 1))
+
+        return neighbors
 
     def path(self) -> List["State"]:
         """Retorna a sequência de estados do estado inicial até este."""
-        # TODO: implemente a reconstrução do caminho usando self.parent
-        raise NotImplementedError
+
+        current = self
+        path = []
+
+        while current is not None:
+            path.append(current)
+            current = current.parent
+
+        path.reverse()
+
+        return path
 
     def actions(self) -> List[str]:
         """Retorna a sequência de ações do estado inicial até este."""
-        # TODO: implemente usando path()
-        raise NotImplementedError
+
+        return [state.action for state in self.path()[1:]]  # Ignora o estado inicial sem ação
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, State) and self.tiles == other.tiles
